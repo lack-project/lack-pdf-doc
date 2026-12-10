@@ -48,7 +48,7 @@ final class DocumentParserTest extends TestCase
         self::assertIsString($file);
 
         try {
-            file_put_contents($file, '{{ content }}');
+            file_put_contents($file, '<p>First page</p><p style="page-break-before:always">Second page</p>');
             $document = TemplateDocument::fromTemplateFile($file, configOverrides: [
                 'layout' => [
                     'pageTop' => '20mm',
@@ -56,7 +56,7 @@ final class DocumentParserTest extends TestCase
                     'pageBottom' => '18mm',
                     'pageLeft' => '14mm',
                 ],
-            ])->markdown("First page\n\n<div style=\"page-break-before: always\">Second page</div>");
+            ]);
 
             $pdf = new Dompdf();
             $pdf->setPaper('A4');

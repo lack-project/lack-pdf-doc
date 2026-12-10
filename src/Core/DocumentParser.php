@@ -58,6 +58,7 @@ final class DocumentParser
             $margins[] = $value;
         }
 
+        // Dompdf übernimmt @page in den HTML-Root-Frame; dessen Margin nicht zurücksetzen.
         return '@page { margin: ' . implode(' ', $margins) . '; }' . "\n"
             . 'body { margin: 0; padding: 0; }' . "\n";
     }
