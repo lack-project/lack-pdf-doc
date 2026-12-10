@@ -31,6 +31,9 @@ final class TemplateDocumentTest extends TestCase
             self::assertSame('18mm', $document->styleVariables()['pageRight']);
             self::assertSame('12mm', $document->styleVariables()['pageTop']);
             self::assertSame('22mm', $document->styleVariables()['pageBottom']);
+
+            $document->templateVariables();
+            self::assertStringContainsString('<strong>World</strong>', $document->getHtml());
         } finally {
             @unlink($dir . '/document.md');
             @unlink($dir . '/child.template.html');

@@ -50,7 +50,7 @@ config:
 {{ template }}
 ```
 
-Die Seitenränder aus `config.layout` werden vom PDF-Renderer als echte Seitenränder angewendet. Sie begrenzen damit sowohl den HTML-Renderbereich als auch den verfügbaren Seitenraum und sind nicht nur CSS-Margins innerhalb des Dokuments.
+Die Seitenränder aus `config.layout` werden in eine CSS-`@page`-Regel übernommen. Dompdf verarbeitet HTML, CSS, Seitenumbrüche und wiederkehrende Elemente mit `position: fixed`. CSS Grid und Flexbox werden nicht unterstützt.
 
 Ein erbendes Briefkopf-Template definiert anschließend nur noch den Briefkopf selbst:
 
@@ -142,7 +142,7 @@ Im Standardmodus wird die angegebene Template-Datei gelesen und geparst, aber `e
 
 Mit `safe: true` erklärt die Anwendung die Template-Kette als vertrauenswürdig. Dann dürfen relative Referenzen wie `file://letter-defaults.template.html` oder `file://../letter/assets/company-logo.png` relativ zur jeweils referenzierenden Datei aufgelöst werden. `file:///...` bleibt ein absoluter Pfad.
 
-Dateinahe Fehler nennen den tatsächlich verwendeten Dateipfad in der Exception. Die Auflösung geschieht ausschließlich in der Template-Ladeschicht; tc-lib-pdf selbst erhält weiterhin keine frei auflösbaren Datei- oder Netzwerkpfade.
+Dateinahe Fehler nennen den tatsächlich verwendeten Dateipfad in der Exception. Die Auflösung geschieht ausschließlich in der Template-Ladeschicht; Dompdf selbst akzeptiert ausschließlich eingebettete `data:`-Ressourcen.
 
 ## Rolle der bisherigen Letter-Klassen
 

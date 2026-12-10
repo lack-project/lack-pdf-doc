@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Lack\PdfDoc\Test;
 
 use Lack\PdfDoc\SimpleDocument;
+use Lack\PdfDoc\Letter\LetterDocument;
+use Lack\PdfDoc\Template\TemplateDocument;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -38,21 +40,30 @@ MARKDOWN)
         $this->writePdf('simple-document.pdf', $pdf);
     }
 
-    public function testGeneratesFillAndSignDemo(): void
+    public function testGeneratesLetterDemo(): void
+    {
+        $document = (new LetterDocument())
+            ->recipientAddress("Erika Mustermann\nBeispielweg 10\n45130 Essen")
+            ->markdown("# Ihr Schreiben\n\nVielen Dank für Ihre Nachricht.");
+        $this->writePdf('letter.pdf', $document->toPdf());
+    }
+
+    public function testGeneratesInheritedTemplateDemo(): void
+    {
+        $dir = __DIR__ . '/../examples/templates';
+        $document = TemplateDocument::fromTemplateFile($dir . '/letter.template.html', safe: true)
+            ->fromMarkdownFile($dir . '/letter.md');
+
+        $this->writePdf('letter-front-matter.pdf', $document->toPdf());
+    }
+
+    public function testGeneratesSvgImageDemo(): void
     {
         $document = (new SimpleDocument())
-            ->markdown(<<<'MARKDOWN'
-# Einverständniserklärung
-
-Bitte füllen Sie die Felder aus und speichern Sie das PDF anschließend wieder ab.
-MARKDOWN);
-
-        $document->form()
-            ->text('full_name', x: 25, y: 80, width: 90, label: 'Vor- und Nachname')
-            ->checkbox('confirmed', x: 25, y: 110, label: 'Angaben geprüft')
-            ->signature('signature', x: 25, y: 140, width: 80, height: 25, label: 'Digital unterschreiben');
-
-        $this->writePdf('fill-and-sign.pdf', $document->toPdf());
+            ->imageBytes('star', '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">'
+                . '<polygon points="10,1 19,19 1,19" fill="#f5d343"/></svg>', 'image/svg+xml')
+            ->html('<h1>SVG-Ressource</h1><img src="image:star" style="width:10mm">');
+        $this->writePdf('svg-image.pdf', $document->toPdf());
     }
 
     public function testGeneratesWatermarkOnMultipageDocument(): void
@@ -62,7 +73,9 @@ MARKDOWN);
             ->watermark('Anonymisierte Vorabversion');
 
         self::assertSame('Anonymisierte Vorabversion', $document->getWatermark()['text']);
-        $this->writePdf('watermark.pdf', $document->toPdf());
+        $pdf = $document->toPdf();
+        self::assertSame(2, preg_match_all('#/Type\s*/Page\b#', $pdf));
+        $this->writePdf('watermark.pdf', $pdf);
 
         $document->watermark('');
         self::assertNull($document->getWatermark());

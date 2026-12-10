@@ -11,7 +11,7 @@ final class SimpleDocument extends AbstractDocument
 {
     public function __construct()
     {
-        $this->font('body', FontSource::builtIn('helvetica'));
+        $this->font('body', FontSource::builtIn('dejavu sans'));
     }
 
     public function template(): string

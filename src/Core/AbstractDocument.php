@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Lack\PdfDoc\Core;
 
-use Lack\PdfDoc\Form\InteractiveForm;
 use Lack\PdfDoc\Resource\FontSource;
 use Lack\PdfDoc\Resource\ImageSource;
 
@@ -13,7 +12,6 @@ abstract class AbstractDocument
     private string $markdown = '';
     private ?string $html = null;
     private array $variables = [];
-    private ?InteractiveForm $form = null;
     private ?array $watermark = null;
     /** @var array<string, ImageSource> */
     private array $images = [];
@@ -32,6 +30,12 @@ abstract class AbstractDocument
         $this->html = $html;
         $this->markdown = '';
         return $this;
+    }
+
+    // Beim Template-Rendern bleibt der ursprüngliche Markdown-Body erhalten.
+    final protected function renderedHtml(string $html): void
+    {
+        $this->html = $html;
     }
 
     final public function variables(array $variables): static
@@ -92,11 +96,6 @@ abstract class AbstractDocument
         return $this->watermark;
     }
 
-    final public function form(): InteractiveForm
-    {
-        return $this->form ??= new InteractiveForm();
-    }
-
     final public function toPdf(): string
     {
         return (new PdfRenderer())->render($this);
@@ -107,7 +106,6 @@ abstract class AbstractDocument
     final public function getDocumentVariables(): array { return $this->variables; }
     final public function getImages(): array { return $this->images; }
     final public function getFonts(): array { return $this->fonts; }
-    final public function getForm(): ?InteractiveForm { return $this->form; }
 
     abstract public function template(): string;
     abstract public function templateVariables(): array;

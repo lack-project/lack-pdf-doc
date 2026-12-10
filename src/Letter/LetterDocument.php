@@ -46,7 +46,9 @@ class LetterDocument extends AbstractDocument
     {
         $values = array_replace($this->config->variables, $this->getDocumentVariables());
         $values = array_replace($values, $this->config->footer->variables());
-        $values['logo'] = $this->config->logo === null ? '' : 'image:' . $this->config->logo;
+        $values['logoHtml'] = $this->config->logo === null
+            ? ''
+            : '<img src="image:' . htmlspecialchars($this->config->logo, ENT_QUOTES) . '" alt="">';
         $values['returnAddress'] = htmlspecialchars($this->config->returnAddress, ENT_QUOTES);
         $values['recipientAddress'] = nl2br(htmlspecialchars($this->recipientAddress, ENT_QUOTES));
         $values['referenceBlock'] = $this->referenceBlock;
