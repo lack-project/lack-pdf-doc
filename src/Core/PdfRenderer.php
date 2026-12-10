@@ -79,6 +79,7 @@ final class PdfRenderer
         );
 
         $this->renderPageFooters($pdf, $document, $pageLeft, $pageRight);
+        $this->renderWatermark($pdf, $document, $fontDirectory);
 
         $form = $document->getForm();
         if ($form !== null) {
@@ -86,6 +87,43 @@ final class PdfRenderer
         }
 
         return $pdf->getOutPDFString();
+    }
+
+    private function renderWatermark(Tcpdf $pdf, AbstractDocument $document, string $fontDirectory): void
+    {
+        $watermark = $document->getWatermark();
+        if ($watermark === null) {
+            return;
+        }
+
+        foreach (array_keys($pdf->page->getPages()) as $pageId) {
+            $page = $pdf->setCurrentPage((int) $pageId);
+            $width = (float) $page['width'];
+            $height = (float) $page['height'];
+            $font = $pdf->font->insert(
+                $pdf->pon, 'helvetica', '', $watermark['fontSize'], null, null,
+                $fontDirectory . '/core/helvetica.json',
+            );
+
+            // Rotationszentrum liegt in der Seitenmitte; Text bleibt innerhalb der Diagonale.
+            $diagonal = hypot($width, $height) * 0.85;
+            $cellHeight = $watermark['fontSize'] * 25.4 / 72 * 1.5;
+            $content = $pdf->graph->getStartTransform();
+            $content .= $pdf->graph->getRotation($watermark['angle'], $width / 2, $height / 2);
+            $content .= "0.9 g\n" . $font['out'];
+            $content .= $pdf->getTextCell(
+                txt: $watermark['text'],
+                posx: ($width - $diagonal) / 2,
+                posy: ($height - $cellHeight) / 2,
+                width: $diagonal,
+                height: $cellHeight,
+                valign: 'C',
+                halign: 'C',
+                drawcell: false,
+            );
+            $content .= $pdf->graph->getStopTransform();
+            $pdf->page->addContent($content);
+        }
     }
 
     private function renderPageFooters(
