@@ -99,7 +99,7 @@ final class TemplateDocument extends AbstractDocument
 
     public function templateVariables(): array
     {
-        $this->html($this->renderTemplate());
+        $this->renderedHtml($this->renderTemplate());
         return [];
     }
 
@@ -119,8 +119,8 @@ final class TemplateDocument extends AbstractDocument
 
     private function configureFonts(): void
     {
-        $fonts = (array) ($this->config['fonts'] ?? ['body' => 'builtin://helvetica']);
-        foreach ($fonts ?: ['body' => 'builtin://helvetica'] as $alias => $source) {
+        $fonts = (array) ($this->config['fonts'] ?? ['body' => 'builtin://dejavu sans']);
+        foreach ($fonts ?: ['body' => 'builtin://dejavu sans'] as $alias => $source) {
             $source = (string) $source;
             if (!str_starts_with($source, 'builtin://')) {
                 throw new InvalidArgumentException('Unsupported font source for ' . $alias . ': ' . $source);

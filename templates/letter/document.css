@@ -1,4 +1,3 @@
-@page { margin: 18mm {{style.pageRight}} 22mm {{style.pageLeft}}; }
 .page { font-family: {{style.bodyFont}}; font-size: {{style.bodyFontSize}}; line-height: {{style.bodyLineHeight}}; }
 .logo { text-align: right; height: 26mm; }
 .logo img { width: {{style.logoWidth}}; }
@@ -18,6 +17,6 @@
 .template-data-table th { width: 34%; text-align: left; font-weight: bold; padding: 1.5mm 2mm 1.5mm 0; border-bottom: 0.2mm solid #bbb; }
 .template-data-table td { padding: 1.5mm 0; border-bottom: 0.2mm solid #bbb; }
 .template-fixed-section { margin-top: 8mm; font-size: 9pt; }
-.first-page-footer { position: fixed; left: {{style.pageLeft}}; right: {{style.pageRight}}; bottom: 8mm; font-family: {{style.footerFont}}; font-size: {{style.footerFontSize}}; line-height: 1.25; }
-.first-page-footer table { width: 100%; border-collapse: collapse; }
-.first-page-footer td { width: 25%; vertical-align: top; padding-right: 3mm; }
+.page-footer { position: fixed; left: 0; right: 0; bottom: -16mm; font-family: {{style.footerFont}}; font-size: {{style.footerFontSize}}; line-height: 1.25; }
+.page-footer table { width: 100%; border-collapse: collapse; }
+.page-footer td { width: 25%; vertical-align: top; padding-right: 3mm; }

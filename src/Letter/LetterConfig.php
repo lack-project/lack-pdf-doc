@@ -145,7 +145,7 @@ final class LetterConfig
                 );
             }
             throw new InvalidArgumentException(
-                'Custom font files are not supported by the isolated renderer; use builtin://<family> instead.',
+                'File fonts are not supported by LetterConfig; use a bundled Dompdf font via builtin://<family>.',
             );
         }
         if (!str_starts_with($definition, 'builtin://')) {

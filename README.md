@@ -1,6 +1,6 @@
 # lack-pdf-doc
 
-PHP-8.5-Convenience-Layer über `tecnickcom/tc-lib-pdf` für dokumentorientierte PDF-Erzeugung.
+PHP-8.5-Library für dokumentorientierte PDF-Erzeugung mit `dompdf/dompdf` 3.1. HTML, Markdown und YAML-Front-Matter werden über eine gemeinsame Dompdf-Pipeline gerendert.
 
 ## Quickstart
 
@@ -32,15 +32,15 @@ $pdf = $letter->toPdf();
 
 Mit `phore/filesystem` steht für YAML-Front-Matter die bestehende `PhoreFile::get_front_matter()`-Implementierung zur Verfügung.
 
-Ressourcen können direkt in der Config angegeben werden. `file://assets/company-logo.png` ist relativ zur geladenen YAML-/JSON-Datei. `file:///opt/company/company-logo.png` ist ein absoluter Pfad. Eine `data:image/...`-URL kann direkt eingebettet werden. Die Datei wird beim Config-Laden gelesen; tc-lib-pdf selbst erhält den Pfad nicht.
+Ressourcen können direkt in der Config angegeben werden. `file://assets/company-logo.png` ist relativ zur geladenen YAML-/JSON-Datei. `file:///opt/company/company-logo.png` ist ein absoluter Pfad. Eine `data:image/...`-URL kann direkt eingebettet werden. Die Datei wird beim Config-Laden gelesen; Dompdf selbst erhält den Pfad nicht.
 
 Fonts werden in derselben Config unter Aliasnamen festgelegt, zum Beispiel `body: builtin://helvetica`.
 
 Siehe [`examples/letter/01-basic.php`](examples/letter/01-basic.php) und [`examples/letter/letter.yaml`](examples/letter/letter.yaml).
 
-## Entwurf: generische TemplateDocument-Pipeline
+## Generische TemplateDocument-Pipeline
 
-Das Zielbild verwendet `TemplateDocument` für alle gestalteten Dokumenttypen. Ein Brief ist dann kein eigener PHP-Dokumenttyp mehr, sondern eine Template-Vererbungskette.
+`TemplateDocument` eignet sich für alle gestalteten Dokumenttypen. Ein Brief kann als Template-Vererbungskette statt als eigener PHP-Dokumenttyp beschrieben werden.
 
 Die Beispiele zeigen drei Ebenen:
 
@@ -62,24 +62,33 @@ $document = \Lack\PdfDoc\Template\TemplateDocument::fromTemplateFile(
 $pdf = $document->toPdf();
 ```
 
-`fromMarkdownFile()` soll intern `phore_file(...)->get_front_matter()` verwenden. `safe: false` bleibt Standard und verhindert automatisches relatives Nachladen aus Template-Front-Matter; `safe: true` erlaubt relative `file://`-Referenzen innerhalb einer ausdrücklich vertrauenswürdigen Template-Kette.
+`fromMarkdownFile()` verwendet intern `phore_file(...)->get_front_matter()`. `safe: false` bleibt Standard und verhindert automatisches relatives Nachladen aus Template-Front-Matter; `safe: true` erlaubt relative `file://`-Referenzen innerhalb einer ausdrücklich vertrauenswürdigen Template-Kette.
 
-Siehe [`docs/front-matter-template-design.md`](docs/front-matter-template-design.md) und [`examples/templates/03-letter-inheritance.php`](examples/templates/03-letter-inheritance.php). Dieser Bereich ist noch Entwurf und noch keine produktive API. Die bestehenden Letter-Klassen bleiben bis zur Implementierung dieser Pipeline bestehen.
+Siehe [`docs/front-matter-template-design.md`](docs/front-matter-template-design.md) und [`examples/templates/03-letter-inheritance.php`](examples/templates/03-letter-inheritance.php). Die Template-Pipeline und die Letter-Klassen verwenden denselben Dompdf-Renderer.
 
-## Ausfüllbare Formulare und Signaturfelder
+## CSS und Wasserzeichen
 
-Jeder Dokumenttyp kann interaktive PDF-Formulare erhalten. `form()` liefert eine Convenience-API für Textfelder, Checkboxen, Auswahlfelder und digitale Signaturfelder. Die erzeugten AcroForm-Werte können in kompatiblen PDF-Viewern ausgefüllt, gespeichert und mit der gespeicherten PDF-Datei zurückgesendet werden.
+Dompdf verarbeitet CSS-Seitenränder, Seitenumbrüche, Tabellen, Bilder, feste
+Positionierung und HTML-Stile. Seitenränder werden über `config.layout` oder
+CSS-`@page` definiert. CSS Grid und Flexbox werden nicht unterstützt.
+Für die Verarbeitung bestimmter Bildformate ist die PHP-Erweiterung GD nötig.
 
 ```php
-$document->form()
-    ->text('full_name', x: 25, y: 80, width: 90, label: 'Name')
-    ->checkbox('confirmed', x: 25, y: 110, label: 'Angaben geprüft')
-    ->signature('signature', x: 25, y: 140, width: 80, height: 25, label: 'Digital unterschreiben');
+$pdf = (new \Lack\PdfDoc\SimpleDocument())
+    ->markdown("# Entwurf")
+    ->watermark('Anonymisierte Vorabversion', 55, 36)
+    ->toPdf();
 ```
 
-Das Signaturfeld ist ein echtes PDF-Signatur-Widget (`/FT /Sig`) für eine digitale, typischerweise zertifikatsbasierte PDF-Signatur. Freihändiges Zeichnen mit Maus oder Finger ist dagegen eine Funktion des jeweiligen PDF-Viewers.
+Das Wasserzeichen erscheint auf allen Seiten; der Winkel ist gegen den
+Uhrzeigersinn in Grad angegeben, die Schriftgröße in pt.
+Es ersetzt keine Schwärzung persönlicher Daten.
 
-Siehe [`examples/forms/01-fill-and-sign.php`](examples/forms/01-fill-and-sign.php).
+## Breaking Change: Dompdf
+
+Die Bibliothek erzeugt statische PDFs. Die frühere TCPDF-spezifische
+AcroForm-API mit interaktiven Feldern und digitalen Signatur-Widgets ist
+entfallen. Diese Funktionen sind nicht Bestandteil des Dompdf-Dokumentvertrags.
 
 ## Demo- und Referenz-PDFs
 
@@ -89,17 +98,16 @@ Unter `demo/reference/` liegen bewusst geprüfte Referenz-PDFs als Golden Master
 
 ## Ressourcen-Sicherheit
 
-tc-lib-pdf erhält weder Internetzugriff noch direkten Zugriff auf Dokumentressourcen im Dateisystem. Dateireferenzen werden von der vertrauenswürdigen Config-/Template-Ladeschicht gelesen und in interne Ressourcen umgewandelt. Im eigentlichen Renderer bleiben Bilder und Fonts alias- beziehungsweise datenbasiert.
+Dompdf erlaubt nur eingebettete `data:`-Ressourcen. Remote-Zugriffe, eingebettetes PHP und PDF-JavaScript sind deaktiviert. Dateireferenzen werden von der vertrauenswürdigen Config-/Template-Ladeschicht gelesen und in interne Ressourcen umgewandelt. Im eigentlichen Renderer bleiben Bilder und Fonts alias- beziehungsweise datenbasiert.
 
 Bilder können als Bytes, Data-URL oder über einen anwendungseigenen Callback registriert werden. Im Markdown werden Bilder mit `image:<alias>` referenziert.
 
-Fonts werden über `FontSource::builtIn()` beziehungsweise Config-Werte wie `builtin://helvetica` auf isoliert nutzbare PDF-Core-Fonts abgebildet.
+Fonts werden über `FontSource::builtIn()` beziehungsweise Config-Werte wie `builtin://helvetica` auf mit Dompdf gelieferte Fonts (einschließlich DejaVu Sans) abgebildet.
 
 ## Struktur
 
 - `Lack\PdfDoc\SimpleDocument` – neutrales Markdown-/HTML-Dokument.
-- `Lack\PdfDoc\Letter\LetterConfig` / `LetterDocument` – aktuelle produktive Letter-API während der Migration.
-- `Lack\PdfDoc\Template\TemplateDocument` – Zielentwurf für die generische Template-Pipeline.
-- `Lack\PdfDoc\Form\InteractiveForm` – ausfüllbare Formular- und digitale Signaturfelder.
+- `Lack\PdfDoc\Letter\LetterConfig` / `LetterDocument` – wiederverwendbare Briefkonfiguration.
+- `Lack\PdfDoc\Template\TemplateDocument` – generische Template-Pipeline.
 - `Lack\PdfDoc\Resource\ImageSource` / `FontSource` – explizit registrierte Ressourcen.
 - `Lack\PdfDoc\Core` – interne Rendering-Infrastruktur.

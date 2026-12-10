@@ -8,7 +8,10 @@ use InvalidArgumentException;
 
 final class FontSource
 {
-    private const BUILT_IN_FONTS = ['courier', 'helvetica', 'times', 'symbol', 'zapfdingbats'];
+    private const BUILT_IN_FONTS = [
+        'courier', 'helvetica', 'times', 'symbol', 'zapfdingbats',
+        'dejavu sans', 'dejavu serif', 'dejavu sans mono',
+    ];
 
     private function __construct(
         private readonly string $family,

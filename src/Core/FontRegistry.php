@@ -17,7 +17,7 @@ final class FontRegistry
             if (!$source instanceof FontSource) {
                 throw new RuntimeException('Unknown font alias: ' . $match[1]);
             }
-            return $source->family();
+            return '"' . $source->family() . '"';
         }, $css) ?? throw new RuntimeException('Unable to resolve font aliases.');
     }
 }
