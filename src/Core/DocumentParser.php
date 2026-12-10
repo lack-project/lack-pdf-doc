@@ -59,7 +59,7 @@ final class DocumentParser
         }
 
         return '@page { margin: ' . implode(' ', $margins) . '; }' . "\n"
-            . 'html, body { margin: 0; padding: 0; }' . "\n";
+            . 'body { margin: 0; padding: 0; }' . "\n";
     }
 
     /** @param array<string, ImageSource> $images */

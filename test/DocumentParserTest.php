@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Lack\PdfDoc\Test;
 
+use Dompdf\Dompdf;
+use Dompdf\Frame;
 use Lack\PdfDoc\Core\DocumentParser;
 use Lack\PdfDoc\Letter\LetterConfig;
 use Lack\PdfDoc\Letter\LetterDocument;
 use Lack\PdfDoc\Resource\ImageSource;
 use Lack\PdfDoc\SimpleDocument;
+use Lack\PdfDoc\Template\TemplateDocument;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -37,6 +40,47 @@ final class DocumentParserTest extends TestCase
         self::assertStringContainsString('<footer class="page-footer">', $html);
         self::assertStringContainsString('Example GmbH', $html);
         self::assertStringNotContainsString('<img src=""', $html);
+    }
+
+    public function testPageMarginsSurviveDompdfReflowOnEveryPage(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'lack-pdf-doc-margins-');
+        self::assertIsString($file);
+
+        try {
+            file_put_contents($file, '{{ content }}');
+            $document = TemplateDocument::fromTemplateFile($file, configOverrides: [
+                'layout' => [
+                    'pageTop' => '20mm',
+                    'pageRight' => '16mm',
+                    'pageBottom' => '18mm',
+                    'pageLeft' => '14mm',
+                ],
+            ])->markdown("First page\n\n<div style=\"page-break-before: always\">Second page</div>");
+
+            $pdf = new Dompdf();
+            $pdf->setPaper('A4');
+            $pdf->loadHtml((new DocumentParser())->parse($document), 'UTF-8');
+            $bounds = [];
+            $pdf->setCallbacks([[
+                'event' => 'begin_page_reflow',
+                'f' => static function (Frame $frame) use (&$bounds): void {
+                    $bounds[] = $frame->get_containing_block();
+                },
+            ]]);
+            $pdf->render();
+
+            self::assertCount(2, $bounds);
+            $pt = 72 / 25.4;
+            foreach ($bounds as $box) {
+                self::assertEqualsWithDelta(14 * $pt, $box['x'], 0.1);
+                self::assertEqualsWithDelta(20 * $pt, $box['y'], 0.1);
+                self::assertEqualsWithDelta($pdf->getCanvas()->get_width() - 30 * $pt, $box['w'], 0.1);
+                self::assertEqualsWithDelta($pdf->getCanvas()->get_height() - 38 * $pt, $box['h'], 0.1);
+            }
+        } finally {
+            unlink($file);
+        }
     }
 
     public function testResolvesRegisteredImages(): void
