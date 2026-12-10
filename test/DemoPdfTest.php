@@ -55,6 +55,19 @@ MARKDOWN);
         $this->writePdf('fill-and-sign.pdf', $document->toPdf());
     }
 
+    public function testGeneratesWatermarkOnMultipageDocument(): void
+    {
+        $document = (new SimpleDocument())
+            ->html('<p>First page</p><p style="page-break-before:always">Second page</p>')
+            ->watermark('Anonymisierte Vorabversion');
+
+        self::assertSame('Anonymisierte Vorabversion', $document->getWatermark()['text']);
+        $this->writePdf('watermark.pdf', $document->toPdf());
+
+        $document->watermark('');
+        self::assertNull($document->getWatermark());
+    }
+
     private function writePdf(string $filename, string $pdf): void
     {
         self::assertStringStartsWith('%PDF-', $pdf);

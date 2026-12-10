@@ -14,6 +14,7 @@ abstract class AbstractDocument
     private ?string $html = null;
     private array $variables = [];
     private ?InteractiveForm $form = null;
+    private ?array $watermark = null;
     /** @var array<string, ImageSource> */
     private array $images = [];
     /** @var array<string, FontSource> */
@@ -59,6 +60,36 @@ abstract class AbstractDocument
     {
         $this->fonts[$alias] = $source;
         return $this;
+    }
+
+    /**
+     * Draw a light, diagonal text watermark on every generated page.
+     * An empty text removes the watermark.
+     *
+     * @param string $text Single-line watermark text.
+     * @param float $angle Counter-clockwise angle in degrees.
+     * @param float $fontSize Font size in points.
+     * @example $document->watermark('Draft', 55, 36);
+     * @see self::toPdf()
+     */
+    final public function watermark(string $text, float $angle = 55, float $fontSize = 36): static
+    {
+        if (!is_finite($angle) || !is_finite($fontSize) || $fontSize <= 0 || preg_match('/[\r\n]/', $text)) {
+            throw new \InvalidArgumentException('Watermark requires single-line text, finite angle and positive font size.');
+        }
+        $this->watermark = $text === '' ? null : [
+            'text' => $text,
+            'angle' => $angle,
+            'fontSize' => $fontSize,
+        ];
+
+        return $this;
+    }
+
+    /** @return array{text: string, angle: float, fontSize: float}|null */
+    final public function getWatermark(): ?array
+    {
+        return $this->watermark;
     }
 
     final public function form(): InteractiveForm
