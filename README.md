@@ -62,7 +62,7 @@ $document = \Lack\PdfDoc\Template\TemplateDocument::fromTemplateFile(
 $pdf = $document->toPdf();
 ```
 
-`fromMarkdownFile()` verwendet intern `phore_file(...)->get_front_matter()` verwenden. `safe: false` bleibt Standard und verhindert automatisches relatives Nachladen aus Template-Front-Matter; `safe: true` erlaubt relative `file://`-Referenzen innerhalb einer ausdrücklich vertrauenswürdigen Template-Kette.
+`fromMarkdownFile()` verwendet intern `phore_file(...)->get_front_matter()`. `safe: false` bleibt Standard und verhindert automatisches relatives Nachladen aus Template-Front-Matter; `safe: true` erlaubt relative `file://`-Referenzen innerhalb einer ausdrücklich vertrauenswürdigen Template-Kette.
 
 Siehe [`docs/front-matter-template-design.md`](docs/front-matter-template-design.md) und [`examples/templates/03-letter-inheritance.php`](examples/templates/03-letter-inheritance.php). Die Template-Pipeline und die Letter-Klassen verwenden denselben Dompdf-Renderer.
 
